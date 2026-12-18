@@ -20,7 +20,9 @@
     "max_threshold_db": -18.0,
     "mute_margin_db": 6,
     "mute_hold_ms": 300,
-    "max_recording_s": 60
+    "max_recording_s": 60,
+    "unmute_cut_db": -55.0,
+    "unmute_cut_frames": 3
   },
   "asr": {
     "offline_dir": "/path/to/shenava-koochik",

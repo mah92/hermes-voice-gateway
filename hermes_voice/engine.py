@@ -139,6 +139,10 @@ class VoiceEngine:
         self._busy = threading.Event()
         self._speaking = threading.Event()          # TTS playback is in progress
         self._mute_level_db = float(self.acfg.get("mute_level_db", -85.0))
+        # unmute-during-playback cut: loud (not click) and sustained a few frames
+        self._unmute_cut_db = float(self.acfg.get("unmute_cut_db", -55.0))
+        self._unmute_cut_frames = max(1, int(self.acfg.get("unmute_cut_frames", 3)))
+        self._unmute_streak = 0
         self._stop = threading.Event()
         self._worker: threading.Thread | None = None
         self._source: AudioSource | None = None
@@ -374,6 +378,7 @@ class VoiceEngine:
         self.hooks.answer(reply)
         self.hooks.state("speaking")
         self._beep_cue(1240)                    # cue 2: text -> speech is starting
+        self._unmute_streak = 0
         self._speaking.set()
         try:
             if self.play:
@@ -521,11 +526,19 @@ class VoiceEngine:
                     self.segmenter.reset()
                 # If the user unmutes the microphone while TTS is playing, cut the
                 # speech immediately: the mic would otherwise hear TTS and loop.
-                if self._speaking.is_set() and dbfs(frame) > self._mute_level_db:
-                    log.info("microphone unmuted during playback -> stopping TTS")
-                    self.tts.stop()
-                    self._speaking.clear()
-                    self.hooks.state("interrupted")
+                if self._speaking.is_set():
+                    level = dbfs(frame)
+                    if level > self._unmute_cut_db:
+                        self._unmute_streak += 1
+                        if self._unmute_streak >= self._unmute_cut_frames:
+                            log.info("microphone unmuted during playback (%.1f dBFS, %d frames) "
+                                     "-> stopping TTS", level, self._unmute_streak)
+                            self.tts.stop()
+                            self._speaking.clear()
+                            self._unmute_streak = 0
+                            self.hooks.state("interrupted")
+                    else:
+                        self._unmute_streak = 0
                 self.guard.reset()
                 continue
 

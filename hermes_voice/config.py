@@ -47,6 +47,8 @@ DEFAULTS: dict[str, Any] = {
         "pre_roll_ms": 300,
         "max_threshold_db": -18.0,
         "mute_margin_db": 6,
+        "unmute_cut_db": -55.0,      # unmute during TTS: louder than this (not a click)...
+        "unmute_cut_frames": 3,      # ...for this many 30 ms frames stops playback
         "mute_hold_ms": 300,
     },
     "asr": {

@@ -286,7 +286,11 @@ def test_unmute_during_tts_stops_playback_immediately():
     states = []
     e.hooks = Hooks(on_state=lambda n, i: states.append(n))
     e._busy.set(); e._speaking.set()          # a TTS turn is playing
-    frames = [np.zeros(480, np.float32), np.full(480, 0.2, np.float32)]
+    e._unmute_cut_db, e._unmute_cut_frames, e._unmute_streak = -55.0, 3, 0
+    # one loud click is ignored; three sustained loud frames (90 ms) cut the TTS
+    frames = [np.zeros(480, np.float32), np.full(480, 0.2, np.float32),
+              np.zeros(480, np.float32)]
+    frames += [np.full(480, 0.2, np.float32)] * 3
 
     class _Src:
         def read_frame(self):
