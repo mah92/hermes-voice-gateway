@@ -75,11 +75,14 @@ def register(ctx) -> None:
         emoji="🎙️",
         pii_safe=False,
         platform_hint=(
-            "You are talking with the user through a speakerphone; your answers are "
-            "read aloud by a Persian TTS engine. Reply in plain, natural spoken "
-            "Persian (no markdown, lists, URLs or emoji). The incoming text is "
-            "prefixed with the recognised speaker's name (or an unknown-speaker "
-            "instruction asking the name and to call the speaker_enroll tool)."
+            "You are talking with the user through a speakerphone shared by a family. "
+            "Every incoming message starts with the CURRENT speaker's name, e.g. «علی: ...», "
+            "or with an unknown-speaker instruction. The profile owner (مرضیه) is NOT "
+            "necessarily the speaker: address ONLY the speaker named in the message prefix "
+            "and never guess a name from earlier messages or the profile. "
+            "When a line «من X ام. دیگه Y نیستم.» appears, the speaker just changed to X. "
+            "Your answers are read aloud by a Persian TTS engine: reply in plain, natural "
+            "spoken Persian (no markdown, lists, URLs or emoji), short."
         ),
     )
 
