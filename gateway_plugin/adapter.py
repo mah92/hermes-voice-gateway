@@ -12,6 +12,7 @@ as a child process over JSON lines:
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import logging
 import os
@@ -32,6 +33,35 @@ VOICE_PYTHON = (os.environ.get("HERMES_VOICE_PYTHON")
 CHAT_ID = "speakerphone"
 CHAT_NAME = "Speakerphone"
 USER_ID = "speakerphone-user"
+UNKNOWN_PREFIXES = ("پیام از یک صدای ناشناس", "کاربر ناشناس")
+
+
+def _speaker_of(text: str) -> str:
+    """Known speaker name from the engine's label ("علی: ..."), else "".
+
+    Unknown-speaker messages start with the instruction sentence, not a name.
+    """
+    s = (text or "").strip()
+    if s.startswith(UNKNOWN_PREFIXES):
+        return ""
+    first = s.split("\n", 1)[0]
+    if ":" in first:
+        name = first.split(":", 1)[0].strip()
+        if 0 < len(name) <= 40:
+            return name
+    return ""
+
+
+def _chat_for(speaker: str) -> tuple[str, str, str]:
+    """Per-speaker gateway chat so each speaker gets their own Hermes session.
+
+    The family shares one speakerphone; a mixed session made the (thinking-off)
+    model confuse names across turns. A stable hash keeps chat_id key-safe.
+    """
+    if not speaker:
+        return CHAT_ID, CHAT_NAME, USER_ID
+    digest = hashlib.sha1(speaker.encode("utf-8")).hexdigest()[:10]
+    return f"sp-{digest}", f"Speakerphone ({speaker})", f"sp-{digest}"
 
 
 def check_requirements() -> bool:
@@ -207,15 +237,17 @@ class VoiceAdapter(BasePlatformAdapter):
         # unique across adapter restarts: the gateway dedups by native message id,
         # so a restarted counter ("1", "2", ...) collides with older admissions
         message_id = f"voice-{time.time_ns()}-{self._seq}"
+        speaker = _speaker_of(text)
+        chat_id, chat_name, user_id = _chat_for(speaker)
         source = self.build_source(
-            chat_id=CHAT_ID, chat_name=CHAT_NAME, chat_type="dm",
-            user_id=USER_ID, user_name=CHAT_NAME, message_id=message_id,
+            chat_id=chat_id, chat_name=chat_name, chat_type="dm",
+            user_id=user_id, user_name=speaker or CHAT_NAME, message_id=message_id,
         )
         event = MessageEvent(
             text=text,
             message_type=MessageType.TEXT,
-            user_id=USER_ID,
-            user_name=CHAT_NAME,
+            user_id=user_id,
+            user_name=speaker or CHAT_NAME,
             source=source,
             raw_message=raw,
             message_id=message_id,
