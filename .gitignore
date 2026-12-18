@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+cache/
+logs/
+work/
+models/
+gallery/
+config.json
+assets/voice/

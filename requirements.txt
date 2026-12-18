@@ -1,0 +1,5 @@
+numpy
+sherpa-onnx
+soundfile
+mcp
+pytest

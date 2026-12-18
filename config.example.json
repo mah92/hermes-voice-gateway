@@ -1,0 +1,72 @@
+{
+  "audio": {
+    "source": "pulse:bluez_input.<MAC>.0",
+    "sources": [
+      "pulse:bluez_input.<MAC>.0",
+      "alsa:plughw:2,0"
+    ],
+    "sample_rate": 16000,
+    "frame_ms": 30,
+    "calibrate_ms": 900,
+    "min_speech_db": -48.0,
+    "speech_margin_db": 9.0,
+    "speech_onset_frames": 3,
+    "mute_confirm_ms": 350,
+    "end_silence_ms": 900,
+    "min_utterance_ms": 250,
+    "max_utterance_s": 120,
+    "echo_guard_ms": 450,
+    "pre_roll_ms": 300,
+    "max_threshold_db": -18.0,
+    "mute_margin_db": 6,
+    "mute_hold_ms": 300,
+    "max_recording_s": 60
+  },
+  "asr": {
+    "offline_dir": "/path/to/shenava-koochik",
+    "num_threads": 4
+  },
+  "denoise": {
+    "enabled": true,
+    "engine": "hush",
+    "binary": "/path/to/hush_enhance_onnx",
+    "timeout_s": 15,
+    "required": true
+  },
+  "tts": {
+    "command": "/path/to/chatterbox-fa",
+    "voice": "assets/voice/ref-sample.wav",
+    "max_chars": 900,
+    "chunk_chars": 220,
+    "play_cmd": "paplay",
+    "sink": "bluez_output.<MAC>.1",
+    "cache_dir": "cache/tts"
+  },
+  "speaker": {
+    "enabled": true,
+    "model": "models/speaker/3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx",
+    "num_threads": 1
+  },
+  "gallery": {
+    "enabled": true,
+    "path": "gallery/speakers.json",
+    "threshold": 0.55,
+    "min_speech_ms": 400
+  },
+  "session": {
+    "change_threshold": 0.35,
+    "min_speech_ms": 1500,
+    "strikes": 2
+  },
+  "hermes": {
+    "binary": "hermes",
+    "profile": "default",
+    "session_prefix": "voice-",
+    "timeout_s": 240,
+    "extra_args": []
+  },
+  "log": {
+    "file": "logs/hermes-voice.log",
+    "level": "INFO"
+  }
+}

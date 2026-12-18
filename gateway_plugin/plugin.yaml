@@ -1,0 +1,20 @@
+name: hermes-voice-gateway
+label: Speakerphone
+kind: platform
+version: 1.0.0
+description: |
+  Speakerphone (Anker PowerConf) voice platform for Hermes Gateway.
+  Runs the local hermes-voice loop (offline Shenava ASR, Hush denoise, speaker
+  gallery, Chatterbox Persian TTS) as a child process and feeds the labelled
+  transcript into the gateway as a normal incoming message, so sessions,
+  tools, memory, cron and reply routing behave exactly like Bale/Soroush.
+author: mah92
+optional_env:
+  - name: HERMES_VOICE_HOME
+    description: "Project directory of hermes-voice (default ~/AI/hermes-voice)"
+    prompt: "hermes-voice project directory (or empty)"
+    password: false
+  - name: HERMES_VOICE_PYTHON
+    description: "Python interpreter with hermes-voice deps (default: ~/miniconda3/envs/hermes/bin/python or python3)"
+    prompt: "hermes-voice python (or empty)"
+    password: false
