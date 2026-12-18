@@ -69,7 +69,7 @@ def test_known_speaker_gets_name_prefix(tmp_path):
     gallery_mod.add_sample(str(tmp_path / "speakers.json"), "سارا", [1, 0, 0, 0])
     e = _engine(tmp_path)
     label = e._label_for(0, "سلام", [1, 0, 0, 0], 900)
-    assert label == "سارا: سلام"
+    assert label.startswith("سارا: سلام")
 
 
 def test_unknown_speaker_gets_tool_sentence_and_pending(tmp_path):
@@ -116,7 +116,7 @@ def test_after_the_tool_enrols_the_voice_is_named(tmp_path):
     gallery_mod.add_sample(str(tmp_path / "speakers.json"), "زهرا", data["embedding"])
     (tmp_path / "pending.json").unlink()
     label = e._label_for(0, "سلام", e._embed(raw, 900), 900)
-    assert label == "زهرا: سلام"
+    assert label.startswith("زهرا: سلام")
 
 
 # ------------------------------------------------------------------ recording guard
@@ -335,7 +335,7 @@ def test_speaker_change_is_annotated(tmp_path):
     gallery_mod.add_sample(str(tmp_path / "speakers.json"), "سارا", [1, 0, 0, 0])
     e._last_label_name = None
     l1 = e._label_for(0, "سلام", [1, 0, 0, 0], 900)
-    assert l1 == "سارا: سلام"
+    assert l1.startswith("سارا: سلام")
     # emulate the _handle comparison logic
     cur = e._last_label_name
     changed = e._prev_speaker is not None and cur != e._prev_speaker

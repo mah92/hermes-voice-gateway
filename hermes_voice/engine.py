@@ -284,6 +284,18 @@ class VoiceEngine:
             log.warning("could not save the pending unknown voice: %s", exc)
             return False
 
+    @staticmethod
+    def _known_label(name: str, text: str) -> str:
+        """Speaker name + an explicit in-message reminder.
+
+        The thinking-off gateway model kept overriding the label with the profile
+        name/chat history; restating it on the message itself keeps the turn's
+        speaker authoritative.
+        """
+        return (f"{name}: {text}\n"
+                f"(توجه: گویندهٔ همین پیام «{name}» است؛ برای نام گوینده به پیام‌های قبلی "
+                f"یا پروفایل تکیه نکن.)")
+
     def _label_for(self, slot: int, text: str, vec, speech_ms: float) -> str:
         """Decide the transcript handed to Hermes: named, or the unknown-user sentence."""
         if not self._gallery_enabled():
@@ -296,7 +308,7 @@ class VoiceEngine:
                 self._last_label_name = name
                 log.info("speaker recognised: %s (%.3f)", name, hit["score"])
                 self.hooks.state("speaker_known", speaker=name, score=hit["score"])
-                return f"{name}: {text}"
+                return self._known_label(name, text)
             self._save_pending(vec, speech_ms, text)
             self._last_label_name = "unknown"
             best = f" (nearest {hit['name']} {hit['score']:.3f})" if hit else ""
@@ -307,7 +319,7 @@ class VoiceEngine:
         name = self._slot_known.get(slot) or ""
         if name:
             self._last_label_name = name
-            return f"{name}: {text}"
+            return self._known_label(name, text)
         self._save_pending(None, speech_ms, text)
         log.info("utterance too short for a speaker embedding -> ask the agent to enrol")
         return UNKNOWN_TEMPLATE.format(text=text)
