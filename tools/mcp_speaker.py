@@ -6,6 +6,9 @@ Tools:
                         (saved by ~/AI/hermes-voice as gallery/pending.json)
                         under the name the agent passes, then clear the pending file.
   speaker_list()        list enrolled speakers.
+  speaker_rename(old_name, new_name)
+                        fix a wrongly registered name (samples are moved; if
+                        new_name already exists the samples are merged).
   speaker_remove(name)  remove a speaker from the gallery.
 
 Only embeddings are stored; no audio. Gallery and pending files are mode 0600.
@@ -99,6 +102,38 @@ def speaker_enroll(name: str) -> str:
     except OSError:
         pass
     return f"گویندهٔ «{name}» ثبت شد ({len(entry['samples'])} نمونه). از این به بعد صدایش با همین نام شناسایی می‌شود."
+
+
+@mcp.tool()
+def speaker_rename(old_name: str, new_name: str) -> str:
+    """اصلاح نام یک گوینده در گالری: اگر گوینده‌ای قبلاً با نام اشتباه ثبت شده، نمونه‌های صدایش را از نام قدیم به نام درست منتقل می‌کند (یا با نمونه‌های آن نام ادغام می‌کند)."""
+    old = _clean_name(old_name)
+    new = _clean_name(new_name)
+    if not old or not new:
+        return "خطا: نام قدیم و نام جدید لازم است."
+    data = _load(GALLERY, {"version": 1, "model": "", "dim": 0, "speakers": {}})
+    speakers = data.get("speakers") or {}
+    if old not in speakers:
+        names = "، ".join(sorted(speakers)) or "گالری خالی است"
+        return f"خطا: «{old}» در گالری نیست (موجود: {names})."
+    if old == new:
+        return f"نام «{old}» از قبل همین است."
+    stamp = time.strftime("%Y-%m-%dT%H:%M:%S%z")
+    src = speakers.pop(old)
+    if new in speakers:
+        dst = speakers[new]
+        dst["samples"] = list(dst.get("samples") or []) + list(src.get("samples") or [])
+        dst["centroid"] = [round(x, 6) for x in _centroid(s["embedding"] for s in dst["samples"])]
+        dst["updated"] = stamp
+        entry = dst
+    else:
+        src["updated"] = stamp
+        speakers[new] = src
+        entry = src
+    data["speakers"] = speakers
+    _save(GALLERY, data)
+    return (f"نام «{old}» به «{new}» اصلاح شد؛ {len(entry.get('samples') or [])} نمونه "
+            f"حالا با نام «{new}» شناسایی می‌شود.")
 
 
 @mcp.tool()

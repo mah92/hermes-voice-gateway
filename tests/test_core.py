@@ -303,3 +303,17 @@ def test_unmute_during_tts_stops_playback_immediately():
         e._capture_loop(_Src())
     assert e.tts.stops == 1
     assert states == ["interrupted"]
+
+
+def test_gallery_rename_moves_and_merges(tmp_path):
+    p = str(tmp_path / "speakers.json")
+    gallery_mod.add_sample(p, "علی", [1, 0, 0, 0])
+    assert gallery_mod.rename(p, "علی", "سارا")["ok"]
+    data = gallery_mod.load(p)
+    assert "علی" not in data["speakers"] and len(data["speakers"]["سارا"]["samples"]) == 1
+    # merging into an existing name
+    gallery_mod.add_sample(p, "سارا", [0, 1, 0, 0])
+    gallery_mod.add_sample(p, "حسن", [0, 0, 1, 0])
+    assert gallery_mod.rename(p, "حسن", "سارا")["samples"] == 3
+    assert "حسن" not in gallery_mod.load(p)["speakers"]
+    assert not gallery_mod.rename(p, "ناموجود", "x")["ok"]

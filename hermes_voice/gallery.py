@@ -138,6 +138,40 @@ def identify(data: dict, embedding, threshold: float = 0.55) -> dict | None:
     return best
 
 
+def rename(path: str, old: str, new: str) -> dict:
+    """Rename a speaker (fix a wrongly registered name).
+
+    If ``new`` already exists, the old speaker's samples are merged into it
+    (centroid recomputed); otherwise the entry is moved. Returns
+    {"ok": bool, "reason": str, "samples": int}.
+    """
+    old, new = (old or "").strip(), (new or "").strip()
+    if not old or not new:
+        return {"ok": False, "reason": "نام خالی است", "samples": 0}
+    data = load(path)
+    speakers = data.get("speakers") or {}
+    if old not in speakers:
+        return {"ok": False, "reason": f"«{old}» در گالری نیست", "samples": 0}
+    if old == new:
+        return {"ok": True, "reason": "نام یکسان است", "samples": len(speakers[old].get("samples") or [])}
+    stamp = time.strftime("%Y-%m-%dT%H:%M:%S%z")
+    src = speakers.pop(old)
+    if new in speakers:
+        dst = speakers[new]
+        dst["samples"] = list(dst.get("samples") or []) + list(src.get("samples") or [])
+        dst["centroid"] = [round(x, 6) for x in centroid(s["embedding"] for s in dst["samples"])]
+        dst["updated"] = stamp
+        entry = dst
+    else:
+        src["updated"] = stamp
+        speakers[new] = src
+        entry = src
+    data["speakers"] = speakers
+    save(path, data)
+    return {"ok": True, "reason": "تغییر نام انجام شد",
+            "samples": len(entry.get("samples") or [])}
+
+
 def remove(path: str, name: str) -> bool:
     data = load(path)
     if name not in data.get("speakers", {}):

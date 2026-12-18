@@ -124,7 +124,7 @@ Note this in the profile memory too (see the `hermes-voice-gateway` skill for th
   `gallery/pending.json` (0600) and the message
   `کاربر ناشناس، اسم کاربر را بپرس و با ابزار mcp__speaker_gallery__speaker_enroll این‌جوری ثبت کن (name="اسم")؛ متن کاربر: ...`
   is sent; the agent asks the name and calls `mcp__speaker_gallery__speaker_enroll`.
-  Other tools: `speaker_list`, `speaker_remove`. `HERMES_VOICE_HOME` points the server at
+  Other tools: `speaker_list`, `speaker_rename(old, new)` (fix a wrong name; moves/merges samples), `speaker_remove`. `HERMES_VOICE_HOME` points the server at
   your project dir.
 
 ## CLI (debug / tests)
