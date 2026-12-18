@@ -4,6 +4,7 @@ from __future__ import annotations
 import logging
 import os
 import re
+import shlex
 import signal
 import subprocess
 import time
@@ -104,13 +105,14 @@ class ChatterboxTts:
             stamp += 1
         out_path = out_path or str(self.cache_dir / f"say-{stamp}.wav")
         self._prune()
-        cmd = [self.cfg["command"], text, out_path]
+        # command may be a bare executable or "python /path/script.py"; split like a shell
+        cmd = shlex.split(str(self.cfg["command"])) + [text, out_path]
         if self.cfg.get("voice"):
             cmd += ["--voice", self.cfg["voice"]]
         t0 = time.time()
         proc = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
         if proc.returncode != 0 or not os.path.exists(out_path):
-            raise RuntimeError(f"chatterbox failed ({proc.returncode}): {proc.stderr[-400:]}")
+            raise RuntimeError(f"tts failed ({proc.returncode}): {proc.stderr[-400:]}")
         log.info("tts %.1fs for %d chars -> %s", time.time() - t0, len(text), os.path.basename(out_path))
         return out_path
 
