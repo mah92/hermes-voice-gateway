@@ -36,7 +36,8 @@ USER_ID = "speakerphone-user"
 # gateway system/status lines that must never be read aloud over the answer
 _SKIP_NOTICE = re.compile(
     r"(Self-improvement review|staged for your approval|recalled (?:one|\d+) memor|"
-    r"no home channel|Pending approval|approve to apply|Hermes is shutting down)",
+    r"no home channel|Pending approval|approve to apply|Hermes is shutting down|"
+    r"Gateway online|Hermes is back and ready)",
     re.IGNORECASE)
 
 
