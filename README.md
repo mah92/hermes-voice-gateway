@@ -30,8 +30,10 @@ by the gateway's `voice` platform plugin (`gateway_plugin/`):
   - Shenava-Koochik non-streaming CTC model dir (`model.int8.onnx` + `tokens.txt`);
   - Hush denoiser binary (`hush_cpp/build/hush_enhance_onnx`);
   - CAM++ speaker model (sherpa-onnx, `3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx`);
-  - Chatterbox FA TTS executable and a **reference voice wav** of your own
-    (put it at `assets/voice/ref-sample.wav` or anywhere; it is not committed);
+  - TTS: default is **Matcha-TTS 22 kHz (Zahra) + full Vocos** (`tools/matcha_tts_fa.py`, needs the
+    `hermes-persian-tts` skill models + `MatchaTTSInfer` binary; env `MATCHA_TTS_BIN`,
+    `MATCHA_MODELS`, `ESPEAK_DATA`, optional `MATCHA_SPEED` = 1.3). Chatterbox FA can be used
+    instead by setting `tts.command` to its executable and `tts.voice` to a reference wav;
   - `parecord`/`pactl` (pulseaudio-utils) and/or `arecord` (alsa-utils), `paplay`.
 - MCP server `speaker-gallery` for the agent (`tools/mcp_speaker.py`, needs the `mcp`
   package; run it with an interpreter that has it, e.g. a dedicated venv).
@@ -48,8 +50,9 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   # or your o
 `config.json` essentials (see `config.example.json`):
 - `asr.offline_dir`: Shenava-Koochik non-streaming model directory;
 - `denoise.binary`: Hush binary path (or `HUSH_BIN` env);
-- `tts.command`: Chatterbox FA executable; `tts.voice`: your reference wav;
-  `tts.sink`: e.g. `bluez_output.<MAC>.1` (leave empty for the default sink);
+- `tts.command`: `/path/to/python /path/to/hermes-voice/tools/matcha_tts_fa.py` (Matcha 22 kHz + full
+  Vocos daemon, auto-started) or a Chatterbox executable; `tts.voice` only for Chatterbox;
+  `tts.chunk_chars`: 350; `tts.sink`: e.g. `bluez_output.<MAC>.1` (empty = default sink);
 - `audio.sources`: `["pulse:bluez_input.<MAC>.0", "alsa:plughw:2,0"]` — find the PipeWire
   name with `pactl list short sources` while the speakerphone is connected in HFP mode.
   PipeWire names the HFP source `bluez_input.<MAC>.0` (not `bluez_source.*`); before

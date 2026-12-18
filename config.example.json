@@ -34,13 +34,14 @@
     "required": true
   },
   "tts": {
-    "command": "/path/to/chatterbox-fa",
+    "command": "python3 /path/to/hermes-voice/tools/matcha_tts_fa.py",
     "voice": "assets/voice/ref-sample.wav",
     "max_chars": 900,
-    "chunk_chars": 220,
+    "chunk_chars": 350,
     "play_cmd": "paplay",
     "sink": "bluez_output.<MAC>.1",
-    "cache_dir": "cache/tts"
+    "cache_dir": "cache/tts",
+    "engine": "matcha-22k-vocos"
   },
   "speaker": {
     "enabled": true,
