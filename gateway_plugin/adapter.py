@@ -188,6 +188,10 @@ class VoiceAdapter(BasePlatformAdapter):
                     if text and self._loop is not None:
                         asyncio.run_coroutine_threadsafe(self._on_utterance(text, msg),
                                                           self._loop)
+                elif kind == "state" and msg.get("name") in ("speech", "interrupted",
+                                                             "recording_cutoff"):
+                    logger.info("[voice] state: %s %s", msg.get("name"),
+                                {k: v for k, v in msg.items() if k not in ("type", "name")})
                 elif kind == "ready":
                     logger.info("[voice] bridge ready (pid=%s)", msg.get("pid"))
                 elif kind == "fatal":

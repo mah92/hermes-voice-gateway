@@ -116,6 +116,36 @@ class ChatterboxTts:
         log.info("tts %.1fs for %d chars -> %s", time.time() - t0, len(text), os.path.basename(out_path))
         return out_path
 
+    def _beep_wav(self, freq: int, ms: int = 110, rate: int = 16000) -> str:
+        """Short fading sine beep in the cache dir (written once)."""
+        path = self.cache_dir / f"beep-{freq}-{ms}.wav"
+        if not path.exists():
+            import math
+            import struct
+            import wave as _wave
+            n = int(rate * ms / 1000)
+            fade = max(1, int(rate * 0.008))
+            frames = bytearray()
+            for i in range(n):
+                env = 1.0
+                if i < fade:
+                    env = i / fade
+                elif i > n - fade:
+                    env = (n - i) / fade
+                v = int(0.28 * env * 32767 * math.sin(2 * math.pi * freq * i / rate))
+                frames += struct.pack("<h", v)
+            with _wave.open(str(path), "wb") as w:
+                w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate)
+                w.writeframes(bytes(frames))
+        return str(path)
+
+    def beep(self, freq: int = 880) -> None:
+        """Play a short cue tone on the same sink (failures never break a turn)."""
+        try:
+            self.play(self._beep_wav(int(freq), int(self.cfg.get("beep_ms", 110))))
+        except Exception as exc:  # noqa: BLE001
+            log.warning("beep failed: %s", exc)
+
     def play(self, path: str) -> float:
         """Play one wav, keeping the process handle so it can be paused."""
         cmd = [self.cfg.get("play_cmd") or "paplay"]

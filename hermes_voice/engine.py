@@ -315,6 +315,16 @@ class VoiceEngine:
             except Exception:  # noqa: BLE001
                 pass
 
+    def _beep_cue(self, freq: int) -> None:
+        """Short audible cue (after ASR / before TTS); no-op for stub TTS in tests."""
+        fn = getattr(self.tts, "beep", None)
+        if fn is None:
+            return
+        try:
+            fn(freq)
+        except Exception as exc:                            # noqa: BLE001
+            log.debug("beep cue failed: %s", exc)
+
     def _handle(self, item: dict) -> None:
         raw: np.ndarray = item["audio"]
         speech_ms = float(item.get("speech_ms") or 0.0)
@@ -336,6 +346,7 @@ class VoiceEngine:
             return
         log.info("utterance (%s, %.1fs speech): %s", item.get("reason"),
                  speech_ms / 1000.0, text)
+        self._beep_cue(880)                     # cue 1: speech -> text is done
 
         who = self._speaker_turn(raw, speech_ms)
         if who["changed"]:
@@ -362,6 +373,7 @@ class VoiceEngine:
             return
         self.hooks.answer(reply)
         self.hooks.state("speaking")
+        self._beep_cue(1240)                    # cue 2: text -> speech is starting
         self._speaking.set()
         try:
             if self.play:
