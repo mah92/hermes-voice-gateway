@@ -40,6 +40,7 @@ class BridgeAgent:
         self._replies: queue.Queue = queue.Queue()
         self._out_lock = threading.Lock()
         self._stop = threading.Event()
+        self._waiting = threading.Event()      # an ask() is waiting for this turn's reply
         self._engine = None
 
     def emit(self, obj: dict) -> None:
@@ -52,11 +53,14 @@ class BridgeAgent:
                 self._replies.get_nowait()
             except queue.Empty:
                 break
-        self.emit({"type": "utterance", "text": text, "slot": int(slot)})
+        self._waiting.set()
         try:
+            self.emit({"type": "utterance", "text": text, "slot": int(slot)})
             return str(self._replies.get(timeout=self.timeout_s) or "")
         except queue.Empty:
             return ""
+        finally:
+            self._waiting.clear()
 
     def attach_engine(self, engine) -> None:
         self._engine = engine
@@ -81,7 +85,13 @@ class BridgeAgent:
                     continue
                 kind = msg.get("type")
                 if kind == "reply":
-                    self._replies.put(str(msg.get("text") or ""))
+                    text = str(msg.get("text") or "")
+                    if self._waiting.is_set():
+                        self._replies.put(text)          # answer to the active ask()
+                    elif self._engine is not None and text.strip():
+                        # async follow-up (e.g. subagent finished): speak it right away
+                        threading.Thread(target=self._engine.speak_unsolicited,
+                                         args=(text,), daemon=True).start()
                 elif kind == "stop":
                     self._stop_engine()
                     return

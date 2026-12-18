@@ -413,6 +413,32 @@ class VoiceEngine:
         time.sleep(float(self.acfg.get("echo_guard_ms", 450)) / 1000.0)
         self.hooks.state("listening")
 
+    def speak_unsolicited(self, text: str) -> None:
+        """Speak a gateway message that arrived outside an active ask() turn
+        (e.g. the answer produced when a background subagent finishes)."""
+        text = (text or "").strip()
+        if not text:
+            return
+        log.info("unsolicited reply from gateway (%d chars): %s", len(text), text[:120])
+        self._busy.set()
+        try:
+            self.hooks.state("speaking")
+            self._beep_cue(1240)
+            self._unmute_streak = 0
+            self._speaking.set()
+            try:
+                if self.play:
+                    self.tts.speak(text)
+            except Exception as exc:                        # noqa: BLE001
+                log.exception("tts failed")
+                self.hooks.error(f"TTS: {exc}")
+            finally:
+                self._speaking.clear()
+            time.sleep(float(self.acfg.get("echo_guard_ms", 450)) / 1000.0)
+        finally:
+            self._busy.clear()
+            self.hooks.state("listening")
+
     # ------------------------------------------------------------------ #
     # capture loop
     # ------------------------------------------------------------------ #
