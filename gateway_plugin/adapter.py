@@ -16,7 +16,6 @@ import json
 import logging
 import os
 import shutil
-import re
 import subprocess
 import threading
 import time
@@ -33,12 +32,6 @@ VOICE_PYTHON = (os.environ.get("HERMES_VOICE_PYTHON")
 CHAT_ID = "speakerphone"
 CHAT_NAME = "Speakerphone"
 USER_ID = "speakerphone-user"
-# gateway system/status lines that must never be read aloud over the answer
-_SKIP_NOTICE = re.compile(
-    r"(Self-improvement review|staged for your approval|recalled (?:one|\d+) memor|"
-    r"no home channel|Pending approval|approve to apply|Hermes is shutting down|"
-    r"Gateway online|Hermes is back and ready)",
-    re.IGNORECASE)
 
 
 def check_requirements() -> bool:
@@ -244,9 +237,6 @@ class VoiceAdapter(BasePlatformAdapter):
         proc = self._proc
         if proc is None or proc.poll() is not None or proc.stdin is None:
             return SendResult(success=False, error="hermes-voice bridge is not running")
-        if _SKIP_NOTICE.search(content or ""):
-            logger.info("[voice] not speaking gateway notice: %s", (content or "")[:120])
-            return SendResult(success=True, message_id="notice-skipped")
         try:
             with self._write_lock:
                 proc.stdin.write(json.dumps({"type": "reply", "text": content},
