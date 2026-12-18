@@ -16,6 +16,7 @@ import json
 import logging
 import os
 import shutil
+import re
 import subprocess
 import threading
 import time
@@ -237,6 +238,9 @@ class VoiceAdapter(BasePlatformAdapter):
         proc = self._proc
         if proc is None or proc.poll() is not None or proc.stdin is None:
             return SendResult(success=False, error="hermes-voice bridge is not running")
+        if _SKIP_NOTICE.search(content or ""):
+            logger.info("[voice] not speaking gateway notice: %s", (content or "")[:120])
+            return SendResult(success=True, message_id="notice-skipped")
         try:
             with self._write_lock:
                 proc.stdin.write(json.dumps({"type": "reply", "text": content},
