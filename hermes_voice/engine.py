@@ -33,8 +33,10 @@ from .tts import ChatterboxTts
 log = logging.getLogger("hermes_voice.engine")
 
 UNKNOWN_TEMPLATE = (
-    "کاربر ناشناس، اسم کاربر را بپرس و با ابزار mcp__speaker_gallery__speaker_enroll "
-    "این‌جوری ثبت کن (name=\"اسم\")؛ متن کاربر: {text}"
+    "پیام از یک صدای ناشناس است؛ هنوز نام این گوینده را نمی‌دانی. اسم قبلی را حدس نزن و "
+    "او را با هیچ اسمی خطاب نکن. فقط بپرس «اسمت چیه؟» و تا اسمش را نگفته به سؤالش جواب نده. "
+    "وقتی اسم را گفت، ابزار mcp__speaker_gallery__speaker_enroll را با name=\"اسم\" صدا بزن "
+    "تا همین صدای ناشناس آخر با آن اسم ثبت شود. متن کاربر: {text}"
 )
 
 
