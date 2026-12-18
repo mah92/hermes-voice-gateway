@@ -136,6 +136,7 @@ class VoiceEngine:
         self._n_emb = 0
         self._strikes = 0
         self._slot_known: dict[int, str] = {}
+        self._prev_speaker = None                   # last turn's speaker id ("name" / "unknown")
 
         self._queue: queue.Queue = queue.Queue()
         self._busy = threading.Event()
@@ -292,10 +293,12 @@ class VoiceEngine:
             if hit and hit.get("matched"):
                 name = str(hit["name"])
                 self._slot_known[slot] = name
+                self._last_label_name = name
                 log.info("speaker recognised: %s (%.3f)", name, hit["score"])
                 self.hooks.state("speaker_known", speaker=name, score=hit["score"])
                 return f"{name}: {text}"
             self._save_pending(vec, speech_ms, text)
+            self._last_label_name = "unknown"
             best = f" (nearest {hit['name']} {hit['score']:.3f})" if hit else ""
             log.info("speaker not recognised%s -> ask the agent to enrol via speaker_enroll", best)
             return UNKNOWN_TEMPLATE.format(text=text)
@@ -303,6 +306,7 @@ class VoiceEngine:
         # too short for an embedding: reuse the slot's name when we already know it
         name = self._slot_known.get(slot) or ""
         if name:
+            self._last_label_name = name
             return f"{name}: {text}"
         self._save_pending(None, speech_ms, text)
         log.info("utterance too short for a speaker embedding -> ask the agent to enrol")
@@ -363,7 +367,17 @@ class VoiceEngine:
                                     "score": who["score"]})
 
         vec = self._embed(raw, speech_ms)
+        self._last_label_name = None
         labelled = self._label_for(slot, text, vec, speech_ms)
+        cur_speaker = self._last_label_name                 # "name" or "unknown"
+        changed = bool(who.get("changed"))
+        prev = getattr(self, "_prev_speaker", None)
+        if (prev is not None and cur_speaker is not None and cur_speaker != prev):
+            changed = True
+        if changed:
+            labelled = "speaker changed\n" + labelled
+        if cur_speaker is not None:
+            self._prev_speaker = cur_speaker
         log.info("to hermes (slot %d): %s", slot, labelled)
 
         # the recording is temporary: after transcription + speaker embedding the

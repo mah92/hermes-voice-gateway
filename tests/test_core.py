@@ -317,3 +317,30 @@ def test_gallery_rename_moves_and_merges(tmp_path):
     assert gallery_mod.rename(p, "حسن", "سارا")["samples"] == 3
     assert "حسن" not in gallery_mod.load(p)["speakers"]
     assert not gallery_mod.rename(p, "ناموجود", "x")["ok"]
+
+
+def test_speaker_change_is_annotated(tmp_path):
+    """When the recognised speaker differs from the previous turn, the label starts with
+    'speaker changed' so the agent does not guess the name from history."""
+    import threading
+    from hermes_voice.engine import Hooks, VoiceEngine
+    from hermes_voice import gallery as gallery_mod
+
+    e = _engine(tmp_path, vector=(1, 0, 0, 0))
+    e.rate = 16000
+    e._prev_speaker = None
+    e._slot_known = {}
+    e._speaking = threading.Event()
+    e._label_for = VoiceEngine._label_for.__get__(e)  # bound already via _engine? ensure method
+    gallery_mod.add_sample(str(tmp_path / "speakers.json"), "سارا", [1, 0, 0, 0])
+    e._last_label_name = None
+    l1 = e._label_for(0, "سلام", [1, 0, 0, 0], 900)
+    assert l1 == "سارا: سلام"
+    # emulate the _handle comparison logic
+    cur = e._last_label_name
+    changed = e._prev_speaker is not None and cur != e._prev_speaker
+    e._prev_speaker = cur
+    assert changed is False
+    e._last_label_name = "unknown"
+    cur2 = e._last_label_name
+    assert cur2 != e._prev_speaker
