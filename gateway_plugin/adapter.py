@@ -33,6 +33,11 @@ VOICE_PYTHON = (os.environ.get("HERMES_VOICE_PYTHON")
 CHAT_ID = "speakerphone"
 CHAT_NAME = "Speakerphone"
 USER_ID = "speakerphone-user"
+# gateway system/status lines that must never be read aloud over the answer
+_SKIP_NOTICE = re.compile(
+    r"(Self-improvement review|staged for your approval|recalled (?:one|\d+) memor|"
+    r"no home channel|Pending approval|approve to apply|Hermes is shutting down)",
+    re.IGNORECASE)
 
 
 def check_requirements() -> bool:
